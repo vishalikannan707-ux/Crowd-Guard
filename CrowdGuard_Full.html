@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrowdGuard – AI Crowd Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.07);
+    --accent: #ff3d5a;
+    --accent2: #f5a623;
+    --accent3: #22d3a5;
+    --purple: #7c5cfc;
+    --text: #f0f0f8;
+    --muted: #8b8ba8;
+    --radius: 16px;
+    --safe: #22d3a5;
+    --warn: #f5a623;
+    --danger: #ff3d5a;
+    --glow: 0 0 40px rgba(255,61,90,0.2);
+    --glow-safe: 0 0 30px rgba(34,211,165,0.2);
+    --glow-warn: 0 0 30px rgba(245,166,35,0.2);
+    --glow-danger: 0 0 30px rgba(255,61,90,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* Noise */
+  body::before { content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity:0.5; }
+
+  .mesh { position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(ellipse 55% 45% at 15% 25%, rgba(255,61,90,0.1) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 55% at 85% 75%, rgba(124,92,252,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 35% 40% at 60% 20%, rgba(34,211,165,0.06) 0%, transparent 60%); }
+
+  /* ── PAGES ── */
+  .page { display:none; position:relative; z-index:1; }
+  .page.active { display:flex; }
+
+  /* ── LANDING ── */
+  #landing {
+    min-height:100vh; flex-direction:column;
+    align-items:center; justify-content:center;
+    text-align:center; padding:40px 24px;
+    animation:fadeUp 0.8s ease both;
+  }
+  .logo-badge {
+    display:inline-flex; align-items:center; gap:10px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:100px; padding:8px 20px; margin-bottom:40px;
+    font-size:13px; color:var(--muted); letter-spacing:0.05em;
+  }
+  .logo-badge .dot { width:8px; height:8px; border-radius:50%; background:var(--accent3); animation:pulse 2s ease infinite; }
+  h1.hero-title {
+    font-family:'Syne',sans-serif; font-size:clamp(48px,8vw,96px);
+    font-weight:800; line-height:0.95; letter-spacing:-0.03em; margin-bottom:28px;
+  }
+  .hero-title .grad {
+    background:linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent3) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .hero-sub { font-size:18px; color:var(--muted); max-width:520px; margin:0 auto 48px; line-height:1.6; font-weight:300; }
+  .cta-group { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+
+  /* Buttons */
+  .btn {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:14px 32px; border-radius:100px;
+    font-size:15px; font-weight:500; font-family:'DM Sans',sans-serif;
+    cursor:pointer; border:none; transition:all 0.25s ease;
+    text-decoration:none; position:relative; overflow:hidden;
+  }
+  .btn::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,0.1); transform:translateY(100%); transition:transform 0.25s ease; }
+  .btn:hover::after { transform:translateY(0); }
+  .btn:hover { transform:translateY(-2px); }
+  .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 8px 32px rgba(255,61,90,0.4); }
+  .btn-primary:hover { box-shadow:0 12px 40px rgba(255,61,90,0.6); }
+  .btn-ghost { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:100px; }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-sm { padding:10px 20px; font-size:13px; }
+  .w-full { width:100%; justify-content:center; }
+
+  .features-row { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; margin-top:64px; }
+  .feat-pill {
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:100px; padding:10px 20px; font-size:13px; color:var(--muted);
+    animation:fadeUp 0.8s ease both;
+  }
+  .feat-pill:nth-child(1){animation-delay:0.1s} .feat-pill:nth-child(2){animation-delay:0.2s}
+  .feat-pill:nth-child(3){animation-delay:0.3s} .feat-pill:nth-child(4){animation-delay:0.4s}
+  .feat-pill span { font-size:16px; }
+
+  /* Hero visual */
+  .hero-visual {
+    margin-top:60px; position:relative;
+    width:min(700px, 90vw); height:180px;
+  }
+  .hero-canvas-wrap {
+    width:100%; height:100%; border-radius:20px; overflow:hidden;
+    background:var(--surface); border:1px solid var(--border);
+    box-shadow:var(--glow); position:relative;
+  }
+  #heroCanvas { width:100%; height:100%; display:block; }
+  .hero-overlay-label {
+    position:absolute; top:12px; left:12px;
+    background:rgba(255,61,90,0.9); color:#fff;
+    font-family:'DM Mono',monospace; font-size:11px; font-weight:500;
+    padding:4px 10px; border-radius:6px;
+  }
+  .hero-stat-chips {
+    position:absolute; top:12px; right:12px;
+    display:flex; gap:8px;
+  }
+  .hero-chip {
+    background:rgba(0,0,0,0.7); border:1px solid var(--border);
+    border-radius:8px; padding:4px 10px;
+    font-family:'DM Mono',monospace; font-size:11px;
+  }
+
+  /* ── AUTH ── */
+  #login, #signup {
+    min-height:100vh; align-items:center; justify-content:center;
+    padding:24px; animation:fadeUp 0.5s ease both;
+  }
+  .auth-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:48px;
+    width:100%; max-width:460px; box-shadow:var(--glow);
+  }
+  .auth-logo {
+    font-family:'Syne',sans-serif; font-size:22px; font-weight:800;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    margin-bottom:8px;
+  }
+  .auth-title { font-family:'Syne',sans-serif; font-size:28px; font-weight:700; margin-bottom:6px; }
+  .auth-sub { font-size:14px; color:var(--muted); margin-bottom:36px; }
+  .social-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+  .btn-social {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px; border-radius:12px; background:var(--surface2); border:1px solid var(--border);
+    font-size:14px; color:var(--text); cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif;
+  }
+  .btn-social:hover { border-color:var(--accent); background:rgba(255,61,90,0.08); }
+  .divider { display:flex; align-items:center; gap:12px; margin-bottom:24px; color:var(--muted); font-size:13px; }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .field { margin-bottom:16px; }
+  label { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-bottom:8px; }
+  input[type="text"],input[type="email"],input[type="password"],input[type="tel"] {
+    width:100%; padding:14px 16px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); font-size:15px; font-family:'DM Sans',sans-serif;
+    transition:all 0.2s; outline:none;
+  }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,61,90,0.12); }
+  input::placeholder { color:var(--muted); }
+  select {
+    width:100%; padding:14px 16px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); font-size:15px; font-family:'DM Sans',sans-serif;
+    outline:none; cursor:pointer; appearance:none;
+  }
+  select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,61,90,0.12); }
+  .input-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .strength-bar { display:flex; gap:4px; margin-top:8px; }
+  .strength-seg { height:3px; flex:1; border-radius:2px; background:var(--border); transition:background 0.3s; }
+  .check-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .check-row input[type="checkbox"] { accent-color:var(--accent); width:16px; height:16px; cursor:pointer; }
+  .check-row label { margin:0; font-size:13px; cursor:pointer; }
+  .check-row a { color:var(--accent); text-decoration:none; }
+  .auth-footer { text-align:center; margin-top:20px; font-size:14px; color:var(--muted); }
+  .auth-footer a { color:var(--accent); text-decoration:none; cursor:pointer; }
+  .auth-footer a:hover { text-decoration:underline; }
+  .forgot { display:block; text-align:right; font-size:12px; color:var(--muted); margin-top:4px; cursor:pointer; }
+  .forgot:hover { color:var(--accent); }
+  .alert { display:none; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:16px; }
+  .alert.error { background:rgba(255,61,90,0.12); border:1px solid rgba(255,61,90,0.3); color:var(--danger); }
+  .alert.success { background:rgba(34,211,165,0.1); border:1px solid rgba(34,211,165,0.3); color:var(--safe); }
+  .alert.show { display:block; animation:fadeUp 0.3s ease; }
+  .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ── DASHBOARD ── */
+  #dashboard { flex-direction:row; min-height:100vh; }
+
+  .sidebar {
+    width:260px; min-width:260px; background:var(--surface);
+    border-right:1px solid var(--border); display:flex; flex-direction:column;
+    padding:24px 16px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .sidebar-logo {
+    font-family:'Syne',sans-serif; font-size:20px; font-weight:800;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    padding:0 8px; margin-bottom:8px;
+  }
+  .sidebar-tagline { font-size:11px; color:var(--muted); padding:0 8px; margin-bottom:28px; }
+  .nav-section-label { font-size:11px; font-weight:600; letter-spacing:0.1em; color:var(--muted); padding:0 8px; margin-bottom:8px; text-transform:uppercase; margin-top:16px; }
+  .nav-item {
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px;
+    cursor:pointer; font-size:14px; color:var(--muted); transition:all 0.2s; margin-bottom:2px;
+  }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:rgba(255,61,90,0.12); color:var(--accent); font-weight:500; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .badge-count { margin-left:auto; background:var(--accent); color:#fff; font-size:11px; font-weight:600; padding:2px 7px; border-radius:100px; }
+  .sidebar-bottom { margin-top:auto; border-top:1px solid var(--border); padding-top:16px; }
+  .user-chip { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; cursor:pointer; transition:background 0.2s; }
+  .user-chip:hover { background:var(--surface2); }
+  .avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; }
+  .user-info .uname { font-size:13px; font-weight:500; }
+  .user-info .urole { font-size:11px; color:var(--muted); }
+
+  /* threshold card */
+  .threshold-card { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:16px; margin-top:12px; }
+  .threshold-card h4 { font-size:11px; color:var(--muted); margin-bottom:14px; letter-spacing:0.08em; text-transform:uppercase; }
+  .slider-group { margin-bottom:14px; }
+  .slider-header { display:flex; justify-content:space-between; font-size:12px; margin-bottom:7px; }
+  .slider-header .slabel { color:var(--muted); }
+  .slider-header .sval { font-family:'DM Mono',monospace; font-weight:600; }
+  input[type="range"] { width:100%; height:4px; border-radius:2px; appearance:none; outline:none; cursor:pointer; background:var(--border); }
+  input[type="range"].warn-r { accent-color:var(--warn); }
+  input[type="range"].danger-r { accent-color:var(--danger); }
+  .legend { display:flex; flex-direction:column; gap:7px; margin-top:10px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .ldot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .ldot.safe{background:var(--safe)} .ldot.warn{background:var(--warn)} .ldot.danger{background:var(--danger)}
+
+  /* main */
+  .main { flex:1; overflow-y:auto; padding:28px; background:var(--bg); }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; animation:fadeUp 0.4s ease; }
+
+  /* page header */
+  .pg-title { font-family:'Syne',sans-serif; font-size:26px; font-weight:700; margin-bottom:4px; }
+  .pg-sub { color:var(--muted); font-size:14px; margin-bottom:24px; }
+
+  /* status topbar */
+  .status-topbar {
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:12px 20px; margin-bottom:20px;
+  }
+  .status-pill {
+    display:flex; align-items:center; gap:8px; padding:6px 14px; border-radius:100px;
+    font-size:12px; font-weight:600; font-family:'DM Mono',monospace; border:1px solid; letter-spacing:0.05em; transition:all 0.4s;
+  }
+  .status-pill.safe { background:rgba(34,211,165,0.1); border-color:rgba(34,211,165,0.3); color:var(--safe); }
+  .status-pill.warning { background:rgba(245,166,35,0.1); border-color:rgba(245,166,35,0.3); color:var(--warn); }
+  .status-pill.danger { background:rgba(255,61,90,0.12); border-color:rgba(255,61,90,0.4); color:var(--danger); animation:dangerPulse 1.5s ease infinite; }
+  .status-pill .blink { width:7px; height:7px; border-radius:50%; background:currentColor; animation:pulse 2s ease infinite; }
+  .status-pill.danger .blink { animation:dangerBlink 0.8s ease infinite; }
+  .model-badge { font-family:'DM Mono',monospace; font-size:11px; background:rgba(124,92,252,0.15); border:1px solid rgba(124,92,252,0.3); color:var(--purple); padding:5px 12px; border-radius:6px; }
+  .clock-display { font-family:'DM Mono',monospace; font-size:13px; color:var(--muted); }
+
+  /* stat grid */
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; position:relative; overflow:hidden; transition:all 0.3s;
+  }
+  .stat-card:hover { transform:translateY(-3px); box-shadow:var(--glow); }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; transition:background 0.4s; }
+  .stat-card.safe-c::before{background:var(--safe)} .stat-card.warn-c::before{background:var(--warn)}
+  .stat-card.danger-c::before{background:var(--danger)} .stat-card.purple-c::before{background:var(--purple)}
+  .stat-card.safe-c:hover{box-shadow:var(--glow-safe)} .stat-card.warn-c:hover{box-shadow:var(--glow-warn)}
+  .stat-card.danger-c:hover{box-shadow:var(--glow-danger)}
+  .stat-icon { font-size:22px; margin-bottom:10px; }
+  .stat-val { font-family:'Syne',sans-serif; font-size:30px; font-weight:800; margin-bottom:4px; transition:color 0.4s; }
+  .stat-label { font-size:12px; color:var(--muted); }
+  .stat-sub { font-size:11px; margin-top:6px; font-family:'DM Mono',monospace; }
+
+  /* alert banner */
+  .alert-banner {
+    border-radius:12px; padding:14px 20px; display:none;
+    align-items:center; gap:14px; border:1px solid; font-size:14px; font-weight:500; margin-bottom:20px;
+  }
+  .alert-banner.show { display:flex; animation:slideDown 0.3s ease; }
+  .alert-banner.danger { background:rgba(255,61,90,0.1); border-color:rgba(255,61,90,0.4); color:var(--danger); }
+  .alert-banner.warning { background:rgba(245,166,35,0.1); border-color:rgba(245,166,35,0.4); color:var(--warn); }
+  .alert-banner.safe-b { background:rgba(34,211,165,0.08); border-color:rgba(34,211,165,0.3); color:var(--safe); }
+  .alert-icon { font-size:20px; }
+  .alert-text { flex:1; }
+  .alert-text strong { display:block; margin-bottom:2px; font-size:15px; }
+  .alert-text span { font-size:13px; opacity:0.8; font-weight:400; }
+
+  /* content grid */
+  .content-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media(max-width:1000px){ .content-grid{ grid-template-columns:1fr; } }
+
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .panel-header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
+  .panel-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .panel-tag { font-size:10px; font-family:'DM Mono',monospace; background:var(--surface2); border:1px solid var(--border); color:var(--muted); padding:3px 8px; border-radius:4px; }
+  .panel-body { padding:18px; }
+
+  /* tabs */
+  .tab-bar { display:flex; gap:4px; padding:4px; background:var(--surface2); border-radius:8px; margin-bottom:16px; }
+  .itab { flex:1; padding:8px; border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; text-align:center; transition:all 0.2s; color:var(--muted); background:none; border:none; font-family:'DM Sans',sans-serif; }
+  .itab.active { background:var(--surface); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,0.3); }
+  .itab:hover:not(.active) { color:var(--text); }
+
+  /* upload */
+  .upload-zone { border:2px dashed var(--border); border-radius:10px; padding:28px; text-align:center; cursor:pointer; transition:all 0.25s; background:var(--surface2); }
+  .upload-zone:hover { border-color:var(--accent); background:rgba(255,61,90,0.04); }
+  .upload-icon { font-size:32px; margin-bottom:8px; display:block; }
+  .upload-text { font-size:14px; font-weight:500; margin-bottom:4px; }
+  .upload-sub { font-size:12px; color:var(--muted); }
+
+  /* detection */
+  .detection-wrap { position:relative; border-radius:10px; overflow:hidden; background:#050508; border:1px solid var(--border); }
+  #detectionCanvas { width:100%; height:260px; display:block; }
+  .detection-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; }
+  .detection-overlay.hidden { display:none; }
+  .scan-line { position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); animation:scanMove 2s ease-in-out infinite; }
+
+  /* result grid */
+  .result-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px; }
+  .result-item { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+  .r-label { font-size:11px; color:var(--muted); margin-bottom:6px; letter-spacing:0.06em; text-transform:uppercase; }
+  .r-val { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; transition:color 0.4s; }
+
+  /* chart */
+  .chart-wrap { position:relative; height:110px; margin-bottom:10px; }
+  #densityChart { width:100%; height:100%; }
+
+  /* log */
+  .log-list { display:flex; flex-direction:column; gap:7px; max-height:300px; overflow-y:auto; }
+  .log-item { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:8px; background:var(--surface2); border:1px solid var(--border); font-size:12px; animation:slideDown 0.3s ease; }
+  .log-item.log-danger{border-color:rgba(255,61,90,0.25)} .log-item.log-warn{border-color:rgba(245,166,35,0.25)} .log-item.log-safe{border-color:rgba(34,211,165,0.25)}
+  .log-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+  .log-dot.ld{background:var(--danger)} .log-dot.lw{background:var(--warn)} .log-dot.ls{background:var(--safe)}
+  .log-content { flex:1; }
+  .log-msg { color:var(--text); margin-bottom:2px; }
+  .log-time { color:var(--muted); font-family:'DM Mono',monospace; }
+
+  /* heatmap */
+  #heatmapCanvas { width:100%; height:240px; display:block; border-radius:10px; }
+
+  /* camera feeds */
+  .feed-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .feed-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px; overflow:hidden; cursor:pointer; transition:all 0.2s; }
+  .feed-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  #feedCanvas1,#feedCanvas2,#feedCanvas3,#feedCanvas4 { width:100%; height:100px; display:block; }
+  .feed-label { padding:8px 10px; font-size:12px; display:flex; justify-content:space-between; align-items:center; }
+  .feed-status { font-size:10px; font-family:'DM Mono',monospace; padding:2px 7px; border-radius:100px; }
+  .feed-status.fs-safe{background:rgba(34,211,165,0.15);color:var(--safe)}
+  .feed-status.fs-warn{background:rgba(245,166,35,0.15);color:var(--warn)}
+  .feed-status.fs-danger{background:rgba(255,61,90,0.15);color:var(--danger)}
+
+  /* analytics */
+  .analytics-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  #analyticsChart,#pieChart { width:100%; height:160px; display:block; }
+  .metric-row { display:flex; flex-direction:column; gap:10px; }
+  .metric-item { display:flex; align-items:center; gap:12px; }
+  .metric-bar-wrap { flex:1; height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+  .metric-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+  .metric-label { font-size:12px; color:var(--muted); width:100px; }
+  .metric-val { font-size:12px; font-family:'DM Mono',monospace; width:40px; text-align:right; }
+
+  /* toast */
+  .toast-container { position:fixed; bottom:24px; right:24px; z-index:1000; display:flex; flex-direction:column; gap:8px; }
+  .toast { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 20px; font-size:14px; max-width:300px; box-shadow:0 8px 32px rgba(0,0,0,0.4); animation:slideIn 0.3s ease; display:flex; align-items:center; gap:10px; }
+  .toast.tsuccess{border-color:rgba(34,211,165,0.4)} .toast.terror{border-color:rgba(255,61,90,0.4)} .toast.twarn{border-color:rgba(245,166,35,0.4)}
+
+  /* crowd sim */
+  #crowdCanvas { width:100%; height:240px; display:block; border-radius:10px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  /* animations */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+  @keyframes dangerBlink{0%,100%{opacity:1}50%{opacity:0.2}}
+  @keyframes dangerPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,61,90,0.3)}50%{box-shadow:0 0 0 6px rgba(255,61,90,0)}}
+  @keyframes scanMove{0%{top:0}50%{top:calc(100% - 2px)}100%{top:0}}
+
+  @media(max-width:768px){
+    .sidebar{display:none} .auth-card{padding:32px 24px}
+    .stat-grid{grid-template-columns:1fr 1fr} .analytics-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="mesh"></div>
+
+<!-- ══════════ LANDING ══════════ -->
+<div class="page active" id="landing">
+  <div class="logo-badge"><div class="dot"></div> AI-Powered · Real-time Detection · YOLOv8</div>
+  <h1 class="hero-title">Crowd Safety,<br><span class="grad">Reinvented.</span></h1>
+  <p class="hero-sub">CrowdGuard uses AI-powered computer vision to detect dangerous crowd density in real-time — keeping public spaces safe before incidents happen.</p>
+  <div class="cta-group">
+    <button class="btn btn-primary" onclick="showPage('signup')">Get Started Free →</button>
+    <button class="btn btn-ghost" onclick="showPage('login')">Sign In</button>
+  </div>
+  <div class="features-row">
+    <div class="feat-pill"><span>🧠</span> YOLOv8 Detection</div>
+    <div class="feat-pill"><span>🚨</span> Real-time Alerts</div>
+    <div class="feat-pill"><span>📊</span> Density Analytics</div>
+    <div class="feat-pill"><span>📹</span> Multi-Camera Feeds</div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-canvas-wrap">
+      <canvas id="heroCanvas"></canvas>
+      <div class="hero-overlay-label">🔴 DANGER ZONE</div>
+      <div class="hero-stat-chips">
+        <div class="hero-chip" style="color:var(--danger)">👥 14 detected</div>
+        <div class="hero-chip" style="color:var(--accent2)">92% conf</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SIGNUP ══════════ -->
+<div class="page" id="signup">
+  <div class="auth-card">
+    <div class="auth-logo">CrowdGuard</div>
+    <h2 class="auth-title">Create account</h2>
+    <p class="auth-sub">Join security teams protecting millions of people.</p>
+    <div class="social-row">
+      <button class="btn-social" onclick="socialAuth('Google')">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.96 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google
+      </button>
+      <button class="btn-social" onclick="socialAuth('GitHub')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </button>
+    </div>
+    <div class="divider">or continue with email</div>
+    <div id="signup-alert" class="alert"></div>
+    <div class="input-row">
+      <div class="field"><label>First Name</label><input type="text" id="su-fname" placeholder="Gopi"/></div>
+      <div class="field"><label>Last Name</label><input type="text" id="su-lname" placeholder="Kumar"/></div>
+    </div>
+    <div class="field"><label>Work Email</label><input type="email" id="su-email" placeholder="you@security.org"/></div>
+    <div class="field"><label>Organization</label><input type="text" id="su-org" placeholder="e.g. Chennai Metro Police"/></div>
+    <div class="field"><label>Role</label>
+      <select id="su-role">
+        <option value="">Select role</option>
+        <option>Security Manager</option><option>System Operator</option>
+        <option>Researcher / Student</option><option>Government Official</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="su-pass" placeholder="Create a strong password" oninput="updateStrength(this.value)"/>
+      <div class="strength-bar">
+        <div class="strength-seg" id="s1"></div><div class="strength-seg" id="s2"></div>
+        <div class="strength-seg" id="s3"></div><div class="strength-seg" id="s4"></div>
+      </div>
+    </div>
+    <div class="check-row">
+      <input type="checkbox" id="terms"/>
+      <label for="terms">I agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a></label>
+    </div>
+    <button class="btn btn-primary w-full" id="signup-btn" onclick="handleSignup()">Create Account</button>
+    <p class="auth-footer">Already have an account? <a onclick="showPage('login')">Sign in</a></p>
+  </div>
+</div>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div class="page" id="login">
+  <div class="auth-card">
+    <div class="auth-logo">CrowdGuard</div>
+    <h2 class="auth-title">Welcome back 👋</h2>
+    <p class="auth-sub">Access your crowd management dashboard.</p>
+    <div class="social-row">
+      <button class="btn-social" onclick="socialAuth('Google')">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.96 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google
+      </button>
+      <button class="btn-social" onclick="socialAuth('GitHub')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </button>
+    </div>
+    <div class="divider">or continue with email</div>
+    <div id="login-alert" class="alert"></div>
+    <div class="field"><label>Email</label><input type="email" id="li-email" placeholder="you@security.org"/></div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="li-pass" placeholder="Your password"/>
+      <a class="forgot">Forgot password?</a>
+    </div>
+    <div class="check-row">
+      <input type="checkbox" id="remember" checked/>
+      <label for="remember">Remember me for 30 days</label>
+    </div>
+    <button class="btn btn-primary w-full" id="login-btn" onclick="handleLogin()">Sign In</button>
+    <p class="auth-footer" style="margin-top:16px">Don't have an account? <a onclick="showPage('signup')">Sign up free</a></p>
+    <p class="auth-footer" style="margin-top:8px;font-size:12px"><a onclick="demoLogin()" style="color:var(--accent3)">→ Try demo (no login needed)</a></p>
+  </div>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="page" id="dashboard">
+  <nav class="sidebar">
+    <div class="sidebar-logo">CrowdGuard</div>
+    <div class="sidebar-tagline">AI Crowd Management System</div>
+    <div class="nav-section-label">Monitor</div>
+    <div class="nav-item active" onclick="switchTab('monitor',this)"><span class="icon">📡</span> Live Monitor</div>
+    <div class="nav-item" onclick="switchTab('cameras',this)"><span class="icon">📷</span> Camera Feeds <span class="badge-count">4</span></div>
+    <div class="nav-item" onclick="switchTab('analytics',this)"><span class="icon">📊</span> Analytics</div>
+    <div class="nav-item" onclick="switchTab('alerts',this)"><span class="icon">🚨</span> Alert History</div>
+    <div class="nav-section-label">Tools</div>
+    <div class="nav-item" onclick="switchTab('heatmap',this)"><span class="icon">🗺️</span> Heatmap</div>
+    <div class="nav-item" onclick="switchTab('simulate',this)"><span class="icon">🤖</span> Simulation</div>
+    <div class="nav-item" onclick="switchTab('settings',this)"><span class="icon">⚙️</span> Settings</div>
+
+    <div style="margin-top:16px">
+      <div class="threshold-card">
+        <h4>Detection Thresholds</h4>
+        <div class="slider-group">
+          <div class="slider-header"><span class="slabel">⚠️ Warning</span><span class="sval" style="color:var(--warn)" id="warn-val">5</span></div>
+          <input type="range" class="warn-r" id="warn-slider" min="1" max="30" value="5" oninput="updateThreshold('warn',this.value)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-header"><span class="slabel">🔴 Danger</span><span class="sval" style="color:var(--danger)" id="danger-val">10</span></div>
+          <input type="range" class="danger-r" id="danger-slider" min="2" max="50" value="10" oninput="updateThreshold('danger',this.value)">
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="ldot safe"></div> Safe — below warning</div>
+          <div class="legend-item"><div class="ldot warn"></div> Warning — moderate</div>
+          <div class="legend-item"><div class="ldot danger"></div> Danger — overcrowded</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="avatar" id="sb-avatar">G</div>
+        <div class="user-info">
+          <div class="uname" id="sb-name">Gopi Kumar</div>
+          <div class="urole" id="sb-role">Security Manager</div>
+        </div>
+      </div>
+      <div class="nav-item" onclick="logout()" style="margin-top:8px"><span class="icon">🚪</span> Logout</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- Status topbar (shared) -->
+    <div class="status-topbar">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div id="status-pill" class="status-pill safe"><div class="blink"></div><span id="status-text">SAFE</span></div>
+        <div class="model-badge">⚡ YOLOv8 · Active</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span style="font-size:13px;color:var(--muted)">FPS: <span id="fps-disp" style="font-family:'DM Mono',monospace;color:var(--accent2)">--</span></span>
+        <div class="clock-display" id="clock">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- ── LIVE MONITOR ── -->
+    <div class="tab-panel active" id="tab-monitor">
+      <div class="pg-title">Live Monitor 📡</div>
+      <div class="pg-sub">Real-time crowd detection and density analysis.</div>
+
+      <div class="alert-banner" id="alert-banner">
+        <div class="alert-icon" id="alert-icon">🚨</div>
+        <div class="alert-text"><strong id="alert-title">Alert</strong><span id="alert-msg">...</span></div>
+        <button class="btn btn-sm btn-ghost" onclick="dismissAlert()">Dismiss</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card safe-c" id="sc-people">
+          <div class="stat-icon">👥</div>
+          <div class="stat-val safe-c-text" id="stat-people" style="color:var(--safe)">0</div>
+          <div class="stat-label">People Detected</div>
+          <div class="stat-sub" id="stat-people-sub" style="color:var(--muted)">No input</div>
+        </div>
+        <div class="stat-card safe-c" id="sc-status">
+          <div class="stat-icon">🔒</div>
+          <div class="stat-val" id="stat-status" style="color:var(--safe)">SAFE</div>
+          <div class="stat-label">Crowd Status</div>
+          <div class="stat-sub" style="color:var(--muted)">Current assessment</div>
+        </div>
+        <div class="stat-card purple-c">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-val" id="stat-conf" style="color:var(--purple)">—</div>
+          <div class="stat-label">Avg Confidence</div>
+          <div class="stat-sub" style="color:var(--muted)">Model accuracy</div>
+        </div>
+        <div class="stat-card safe-c" id="sc-alerts">
+          <div class="stat-icon">🚨</div>
+          <div class="stat-val" id="stat-alerts" style="color:var(--safe)">0</div>
+          <div class="stat-label">Alerts Today</div>
+          <div class="stat-sub" id="stat-alerts-sub" style="color:var(--muted)">No incidents</div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <!-- Input Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📥 Input Source</div>
+            <span class="panel-tag" id="input-tag">Image</span>
+          </div>
+          <div class="panel-body">
+            <div class="tab-bar">
+              <button class="itab active" onclick="setInput('image',this)">📷 Image</button>
+              <button class="itab" onclick="setInput('video',this)">🎬 Video</button>
+              <button class="itab" onclick="setInput('webcam',this)">📹 Webcam</button>
+              <button class="itab" onclick="setInput('demo',this)">🤖 Demo</button>
+            </div>
+            <div id="imode-image">
+              <div class="upload-zone" onclick="document.getElementById('img-inp').click()">
+                <input type="file" id="img-inp" accept="image/*" style="display:none" onchange="handleImg(event)">
+                <span class="upload-icon">🖼️</span>
+                <div class="upload-text">Drop image or click to upload</div>
+                <div class="upload-sub">PNG, JPG, WEBP · crowd images work best</div>
+              </div>
+              <img id="preview-img" style="display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:10px;background:#050508">
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" onclick="runDetection()" id="detect-btn">⚡ Run Detection</button>
+                <button class="btn btn-ghost btn-sm" onclick="clearInput()">✕</button>
+              </div>
+            </div>
+            <div id="imode-video" style="display:none">
+              <div class="upload-zone" onclick="document.getElementById('vid-inp').click()">
+                <input type="file" id="vid-inp" accept="video/*" style="display:none" onchange="handleVid(event)">
+                <span class="upload-icon">🎬</span>
+                <div class="upload-text">Upload crowd video</div>
+                <div class="upload-sub">MP4, MOV, AVI supported</div>
+              </div>
+              <video id="vid-prev" controls style="display:none;width:100%;border-radius:10px;margin-top:10px;background:#000"></video>
+              <button class="btn btn-primary btn-sm" style="margin-top:12px;width:100%;justify-content:center" onclick="runVideoDetect()">⚡ Analyze Video</button>
+            </div>
+            <div id="imode-webcam" style="display:none">
+              <div style="position:relative;border-radius:10px;overflow:hidden;background:#000">
+                <video id="webcam-vid" autoplay muted style="width:100%;height:220px;object-fit:cover;display:block"></video>
+                <div class="scan-line" id="wc-scan" style="display:none"></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" id="wc-btn" onclick="startWebcam()">📹 Start Webcam</button>
+                <button class="btn btn-ghost btn-sm" onclick="stopWebcam()">■ Stop</button>
+              </div>
+            </div>
+            <div id="imode-demo" style="display:none">
+              <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Auto-runs crowd simulation with random people count — great for hackathon demos!</p>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" id="demo-btn" onclick="toggleDemo()">▶ Start Demo</button>
+                <button class="btn btn-ghost btn-sm" onclick="setDemoCount('spike')">📈 Spike</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detection Result -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🎯 AI Detection Result</div>
+            <span class="panel-tag" id="result-tag">Awaiting input</span>
+          </div>
+          <div class="panel-body">
+            <div class="detection-wrap">
+              <canvas id="detectionCanvas"></canvas>
+              <div class="detection-overlay" id="det-overlay">
+                <div style="font-size:36px">🧠</div>
+                <div style="font-size:13px;color:var(--muted)">No detection yet</div>
+                <div style="font-size:12px;color:var(--muted);opacity:0.6">Upload an image or start demo</div>
+              </div>
+            </div>
+            <div class="result-grid">
+              <div class="result-item"><div class="r-label">Detected</div><div class="r-val" id="res-count" style="color:var(--text)">—</div></div>
+              <div class="result-item"><div class="r-label">Status</div><div class="r-val" id="res-status" style="color:var(--safe)">—</div></div>
+              <div class="result-item"><div class="r-label">Confidence</div><div class="r-val" id="res-conf" style="color:var(--purple)">—</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Density Chart -->
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">📈 Density Timeline</div><span class="panel-tag">Last 30 readings</span></div>
+          <div class="panel-body">
+            <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
+            <div style="display:flex;gap:16px;font-size:11px;color:var(--muted)">
+              <span><span style="color:var(--safe)">■</span> Safe</span>
+              <span><span style="color:var(--warn)">■</span> Warning</span>
+              <span><span style="color:var(--danger)">■</span> Danger</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert Log -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📋 Alert Log</div>
+            <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+          </div>
+          <div class="panel-body" style="padding:12px">
+            <div class="log-list" id="log-list"><div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">System monitoring... No alerts yet.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CAMERA FEEDS ── -->
+    <div class="tab-panel" id="tab-cameras">
+      <div class="pg-title">Camera Feeds 📷</div>
+      <div class="pg-sub">Live feeds from all connected surveillance cameras.</div>
+      <div class="feed-grid" style="grid-template-columns:1fr 1fr;gap:16px">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">📷 Camera 1 — Main Gate</div><span class="feed-status fs-danger" id="f1-status">DANGER</span></div>
+          <div class="panel-body" style="padding:0"><canvas id="feedCanvas1" style="width:100%;height:160px;display:block"></canvas></div>
+          <div class="feed-label"><span style="font-size:12px;color:var(--muted)">👥 <span id="f1-count">14</span> detected</span><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted)">Cam 01</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">📷 Camera 2 — Platform A</div><span class="feed-status fs-warn" id="f2-status">WARNING</span></div>
+          <div class="panel-body" style="padding:0"><canvas id="feedCanvas2" style="width:100%;height:160px;display:block"></canvas></div>
+          <div class="feed-label"><span style="font-size:12px;color:var(--muted)">👥 <span id="f2-count">7</span> detected</span><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted)">Cam 02</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">📷 Camera 3 — Exit Zone</div><span class="feed-status fs-safe" id="f3-status">SAFE</span></div>
+          <div class="panel-body" style="padding:0"><canvas id="feedCanvas3" style="width:100%;height:160px;display:block"></canvas></div>
+          <div class="feed-label"><span style="font-size:12px;color:var(--muted)">👥 <span id="f3-count">3</span> detected</span><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted)">Cam 03</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">📷 Camera 4 — Concourse</div><span class="feed-status fs-safe" id="f4-status">SAFE</span></div>
+          <div class="panel-body" style="padding:0"><canvas id="feedCanvas4" style="width:100%;height:160px;display:block"></canvas></div>
+          <div class="feed-label"><span style="font-size:12px;color:var(--muted)">👥 <span id="f4-count">2</span> detected</span><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted)">Cam 04</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS ── -->
+    <div class="tab-panel" id="tab-analytics">
+      <div class="pg-title">Analytics 📊</div>
+      <div class="pg-sub">Historical crowd density patterns and insights.</div>
+      <div class="analytics-grid">
+        <div class="panel"><div class="panel-header"><div class="panel-title">📈 Hourly Density</div></div><div class="panel-body"><canvas id="analyticsChart"></canvas></div></div>
+        <div class="panel"><div class="panel-header"><div class="panel-title">🥧 Status Distribution</div></div><div class="panel-body"><canvas id="pieChart"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">🎯 Zone Performance</div></div>
+        <div class="panel-body">
+          <div class="metric-row">
+            <div class="metric-item"><span class="metric-label">Main Gate</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:85%;background:var(--danger)"></div></div><span class="metric-val" style="color:var(--danger)">85%</span></div>
+            <div class="metric-item"><span class="metric-label">Platform A</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:62%;background:var(--warn)"></div></div><span class="metric-val" style="color:var(--warn)">62%</span></div>
+            <div class="metric-item"><span class="metric-label">Exit Zone</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:28%;background:var(--safe)"></div></div><span class="metric-val" style="color:var(--safe)">28%</span></div>
+            <div class="metric-item"><span class="metric-label">Concourse</span><div class="metric-bar-wrap"><div class="metric-fill" style="width:19%;background:var(--safe)"></div></div><span class="metric-val" style="color:var(--safe)">19%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ALERT HISTORY ── -->
+    <div class="tab-panel" id="tab-alerts">
+      <div class="pg-title">Alert History 🚨</div>
+      <div class="pg-sub">All incidents logged by the system today.</div>
+      <div class="panel"><div class="panel-body" style="padding:12px"><div class="log-list" id="hist-list"><div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No history yet. Alerts will appear here.</div></div></div></div>
+    </div>
+
+    <!-- ── HEATMAP ── -->
+    <div class="tab-panel" id="tab-heatmap">
+      <div class="pg-title">Crowd Heatmap 🗺️</div>
+      <div class="pg-sub">Spatial density visualization across monitored zones.</div>
+      <div class="panel"><div class="panel-header"><div class="panel-title">🔥 Density Heatmap</div><button class="btn btn-ghost btn-sm" onclick="renderHeatmap()">🔄 Refresh</button></div><div class="panel-body" style="padding:0"><canvas id="heatmapCanvas"></canvas></div></div>
+    </div>
+
+    <!-- ── SIMULATE ── -->
+    <div class="tab-panel" id="tab-simulate">
+      <div class="pg-title">Crowd Simulation 🤖</div>
+      <div class="pg-sub">Animated particle simulation of crowd dynamics.</div>
+      <div class="content-grid">
+        <div class="panel"><div class="panel-header"><div class="panel-title">🎭 Particle Simulation</div></div><div class="panel-body" style="padding:0"><canvas id="crowdCanvas"></canvas></div>
+          <div class="panel-body" style="padding-top:0">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" id="sim-btn" onclick="toggleSim()">▶ Start</button>
+              <button class="btn btn-ghost btn-sm" onclick="randomizeSim()">🎲 Random</button>
+              <button class="btn btn-ghost btn-sm" onclick="spikeSim()">📈 Spike</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel"><div class="panel-header"><div class="panel-title">🎯 Sim Detection</div></div><div class="panel-body">
+          <div class="detection-wrap"><canvas id="simDetCanvas"></canvas><div class="detection-overlay" id="sim-overlay"><div style="font-size:28px">🤖</div><div style="font-size:13px;color:var(--muted)">Start simulation</div></div></div>
+          <div class="result-grid">
+            <div class="result-item"><div class="r-label">Count</div><div class="r-val" id="sim-count" style="color:var(--text)">—</div></div>
+            <div class="result-item"><div class="r-label">Status</div><div class="r-val" id="sim-status" style="color:var(--safe)">—</div></div>
+            <div class="result-item"><div class="r-label">FPS</div><div class="r-val" id="sim-fps" style="color:var(--purple)">—</div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div class="tab-panel" id="tab-settings">
+      <div class="pg-title">Settings ⚙️</div>
+      <div class="pg-sub">Configure detection parameters and notifications.</div>
+      <div class="content-grid">
+        <div class="panel"><div class="panel-header"><div class="panel-title">🔧 Detection Config</div></div><div class="panel-body">
+          <div class="field"><label>Warning Threshold (people)</label><input type="number" value="5" id="cfg-warn" min="1" max="50"></div>
+          <div class="field"><label>Danger Threshold (people)</label><input type="number" value="10" id="cfg-danger" min="2" max="100"></div>
+          <div class="field"><label>Confidence Minimum (%)</label><input type="number" value="60" min="1" max="99"></div>
+          <div class="field"><label>Detection Interval (ms)</label><input type="number" value="1000" min="100" max="5000"></div>
+          <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 Save Settings</button>
+        </div></div>
+        <div class="panel"><div class="panel-header"><div class="panel-title">🔔 Notifications</div></div><div class="panel-body">
+          <div class="check-row" style="margin-bottom:14px"><input type="checkbox" checked><label style="margin:0;font-size:14px">Email alerts on DANGER</label></div>
+          <div class="check-row" style="margin-bottom:14px"><input type="checkbox" checked><label style="margin:0;font-size:14px">SMS on danger threshold</label></div>
+          <div class="check-row" style="margin-bottom:14px"><input type="checkbox"><label style="margin:0;font-size:14px">Webhook notifications</label></div>
+          <div class="check-row" style="margin-bottom:14px"><input type="checkbox" checked><label style="margin:0;font-size:14px">Browser push alerts</label></div>
+          <div class="field" style="margin-top:16px"><label>Alert Email</label><input type="email" placeholder="security@example.com"></div>
+          <button class="btn btn-primary btn-sm" onclick="showToast('Settings saved! 🔔','tsuccess')">💾 Save</button>
+        </div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── STATE ──
+let currentUser = null;
+const users = JSON.parse(localStorage.getItem('cg_users')||'[]');
+let warnT=5, dangerT=10;
+let currentPeople=0, alertCount=0;
+let densityHistory=[];
+let logEntries=[], histEntries=[];
+let lastLogStatus=null;
+let inputMode='image';
+let demoRunning=false, demoInterval=null;
+let simRunning=false, simInterval=null;
+let simParticles=[];
+let webcamStream=null, wcInterval=null;
+const MAX_HIST=30;
+
+// ── CLOCK ──
+function tick(){ document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-IN',{hour12:false}); }
+setInterval(tick,1000); tick();
+
+// ── HERO CANVAS ──
+function drawHero(){
+  const c=document.getElementById('heroCanvas');
+  if(!c)return;
+  c.width=c.offsetWidth||700; c.height=c.offsetHeight||180;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#0a0a14'; ctx.fillRect(0,0,c.width,c.height);
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=1;
+  for(let x=0;x<c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}
+  for(let y=0;y<c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+  // People silhouettes with boxes
+  const people=[{x:80,y:50},{x:140,y:45},{x:200,y:55},{x:260,y:48},{x:320,y:52},
+    {x:100,y:110},{x:160,y:105},{x:220,y:115},{x:280,y:108},{x:340,y:112},
+    {x:400,y:50},{x:460,y:55},{x:520,y:48},{x:580,y:52}];
+  people.forEach((p,i)=>{
+    ctx.strokeStyle='rgba(255,61,90,0.8)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(p.x-16,p.y-5,32,55);
+    ctx.fillStyle='rgba(255,61,90,0.12)'; ctx.fillRect(p.x-16,p.y-5,32,55);
+    ctx.fillStyle='rgba(255,61,90,0.9)'; ctx.fillRect(p.x-16,p.y-18,42,14);
+    ctx.fillStyle='#000'; ctx.font='bold 9px DM Mono,monospace';
+    ctx.fillText(`p${(82+Math.random()*14).toFixed(0)}%`,p.x-14,p.y-7);
+  });
+  // Danger zone label
+  ctx.fillStyle='rgba(255,61,90,0.15)'; ctx.fillRect(60,35,320,140);
+  ctx.strokeStyle='rgba(255,61,90,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+  ctx.strokeRect(60,35,320,140); ctx.setLineDash([]);
+}
+setTimeout(drawHero,100);
+window.addEventListener('resize',drawHero);
+
+// ── AUTH ──
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showDashboard(user){
+  currentUser=user;
+  const fn=user.fname||'Operator';
+  document.getElementById('sb-avatar').textContent=fn[0].toUpperCase();
+  document.getElementById('sb-name').textContent=`${fn} ${user.lname||''}`.trim();
+  document.getElementById('sb-role').textContent=user.role||user.org||'Operator';
+  showPage('dashboard');
+  setTimeout(()=>{ renderAllCameras(); renderHeatmap(); renderAnalytics(); },100);
+  densityHistory=[2,3,4,3,5,6,8,7,6,5,4,3,2,3,4,6,9,11,10,8,6,5,4,3];
+  renderChart(); addLog('safe',3,'88.2');
+}
+function handleSignup(){
+  const btn=document.getElementById('signup-btn');
+  const fname=document.getElementById('su-fname').value.trim();
+  const lname=document.getElementById('su-lname').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const org=document.getElementById('su-org').value.trim();
+  const role=document.getElementById('su-role').value;
+  const pass=document.getElementById('su-pass').value;
+  const terms=document.getElementById('terms').checked;
+  if(!fname||!email||!pass) return showA('signup-alert','Please fill in all required fields.','error');
+  if(!email.includes('@')) return showA('signup-alert','Please enter a valid email.','error');
+  if(pass.length<6) return showA('signup-alert','Password must be at least 6 characters.','error');
+  if(!terms) return showA('signup-alert','Please accept the terms to continue.','error');
+  if(users.find(u=>u.email===email)) return showA('signup-alert','Account with this email already exists.','error');
+  btn.innerHTML='<span class="spinner"></span> Creating...'; btn.disabled=true;
+  setTimeout(()=>{
+    const u={fname,lname,email,org,role,pass};
+    users.push(u); localStorage.setItem('cg_users',JSON.stringify(users));
+    localStorage.setItem('cg_current',JSON.stringify(u));
+    btn.innerHTML='Create Account'; btn.disabled=false;
+    showA('signup-alert','Account created! 🎉 Welcome to CrowdGuard!','success');
+    setTimeout(()=>showDashboard(u),800);
+  },1200);
+}
+function handleLogin(){
+  const btn=document.getElementById('login-btn');
+  const email=document.getElementById('li-email').value.trim();
+  const pass=document.getElementById('li-pass').value;
+  if(!email||!pass) return showA('login-alert','Please enter email and password.','error');
+  btn.innerHTML='<span class="spinner"></span> Signing in...'; btn.disabled=true;
+  setTimeout(()=>{
+    const u=users.find(u=>u.email===email&&u.pass===pass);
+    btn.innerHTML='Sign In'; btn.disabled=false;
+    if(u){localStorage.setItem('cg_current',JSON.stringify(u));showDashboard(u);}
+    else showA('login-alert','Invalid credentials. Try the demo link below.','error');
+  },1000);
+}
+function demoLogin(){showDashboard({fname:'Gopi',lname:'Kumar',email:'gopi@police.gov.in',org:'Chennai Metro Police',role:'Security Manager'});}
+function socialAuth(p){showToast(`Connecting to ${p}...`,'tsuccess');setTimeout(()=>showDashboard({fname:'Gopi',lname:'Kumar',email:'demo@guard.ai',org:'CrowdGuard Demo',role:'System Operator'}),1200);}
+function logout(){localStorage.removeItem('cg_current');currentUser=null;showPage('landing');showToast('Logged out','tsuccess');}
+function showA(id,msg,type){const el=document.getElementById(id);el.textContent=msg;el.className=`alert ${type} show`;}
+
+// ── TABS ──
+function switchTab(tab,el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(tab==='heatmap')setTimeout(renderHeatmap,50);
+  if(tab==='analytics')setTimeout(renderAnalytics,50);
+  if(tab==='cameras')setTimeout(renderAllCameras,50);
+  if(tab==='simulate')setTimeout(()=>initSim(6),50);
+}
+
+// ── THRESHOLDS ──
+function updateThreshold(t,v){
+  if(t==='warn'){warnT=parseInt(v);document.getElementById('warn-val').textContent=v;}
+  else{dangerT=parseInt(v);document.getElementById('danger-val').textContent=v;}
+  updateStatus(currentPeople);
+}
+function getStatus(n){if(n>=dangerT)return'danger';if(n>=warnT)return'warning';return'safe';}
+
+// ── STATUS UPDATE ──
+function updateStatus(n){
+  currentPeople=n;
+  const s=getStatus(n);
+  const map={safe:{label:'SAFE',col:'var(--safe)',cc:'safe-c'},warning:{label:'WARNING',col:'var(--warn)',cc:'warn-c'},danger:{label:'DANGER',col:'var(--danger)',cc:'danger-c'}};
+  const m=map[s];
+  // Pill
+  const pill=document.getElementById('status-pill');
+  pill.className=`status-pill ${s==='warning'?'warning':s}`;
+  document.getElementById('status-text').textContent=m.label;
+  // Stats
+  document.getElementById('stat-people').textContent=n;
+  document.getElementById('stat-people').style.color=m.col;
+  document.getElementById('stat-status').textContent=m.label;
+  document.getElementById('stat-status').style.color=m.col;
+  document.getElementById('sc-people').className=`stat-card ${m.cc}`;
+  document.getElementById('sc-status').className=`stat-card ${m.cc}`;
+  // Result
+  document.getElementById('res-count').textContent=n;
+  document.getElementById('res-count').style.color=m.col;
+  document.getElementById('res-status').textContent=m.label;
+  document.getElementById('res-status').style.color=m.col;
+  document.getElementById('result-tag').textContent=`${n} people · ${m.label}`;
+  document.getElementById('stat-people-sub').textContent=`${s==='danger'?'🔴':s==='warning'?'⚠️':'✅'} people in frame`;
+  // Alert banner
+  const b=document.getElementById('alert-banner');
+  if(s==='danger'){
+    b.className='alert-banner danger show';
+    document.getElementById('alert-icon').textContent='🚨';
+    document.getElementById('alert-title').textContent='ALERT! Overcrowding detected!';
+    document.getElementById('alert-msg').textContent=`Notify security immediately! ${n} people at DANGER level.`;
+  }else if(s==='warning'){
+    b.className='alert-banner warning show';
+    document.getElementById('alert-icon').textContent='⚠️';
+    document.getElementById('alert-title').textContent='WARNING: Crowd density rising';
+    document.getElementById('alert-msg').textContent=`${n} people detected. Monitor closely.`;
+  }else{ b.className='alert-banner'; }
+}
+function dismissAlert(){document.getElementById('alert-banner').className='alert-banner';}
+
+// ── INPUT MODES ──
+function setInput(m,btn){
+  inputMode=m;
+  document.querySelectorAll('.itab').forEach(t=>t.classList.remove('active')); btn.classList.add('active');
+  ['image','video','webcam','demo'].forEach(x=>{const el=document.getElementById('imode-'+x);if(el)el.style.display=x===m?'block':'none';});
+  document.getElementById('input-tag').textContent=btn.textContent.trim();
+}
+function handleImg(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{const img=document.getElementById('preview-img');img.src=ev.target.result;img.style.display='block';};
+  r.readAsDataURL(f);
+}
+function handleVid(e){
+  const f=e.target.files[0]; if(!f)return;
+  const v=document.getElementById('vid-prev');v.src=URL.createObjectURL(f);v.style.display='block';
+}
+function clearInput(){
+  document.getElementById('preview-img').style.display='none';
+  document.getElementById('img-inp').value='';
+  const c=document.getElementById('detectionCanvas');const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  document.getElementById('det-overlay').classList.remove('hidden');
+}
+
+// ── DETECTION ──
+function runDetection(){
+  const btn=document.getElementById('detect-btn');
+  btn.textContent='⚡ Analyzing...'; btn.disabled=true;
+  document.getElementById('det-overlay').innerHTML=`<div class="scan-line"></div><div style="font-size:13px;color:var(--muted)">Running YOLOv8...</div>`;
+  document.getElementById('det-overlay').classList.remove('hidden');
+  setTimeout(()=>{
+    const n=Math.floor(Math.random()*18)+3;
+    const conf=(75+Math.random()*22).toFixed(1);
+    drawBoxes('detectionCanvas',n,conf,document.getElementById('preview-img'));
+    document.getElementById('det-overlay').classList.add('hidden');
+    document.getElementById('stat-conf').textContent=conf+'%';
+    document.getElementById('res-conf').textContent=conf+'%';
+    updateStatus(n); addToHist(n); maybeLog(n,conf);
+    document.getElementById('fps-disp').textContent=(12+Math.random()*8).toFixed(1);
+    btn.textContent='⚡ Run Detection'; btn.disabled=false;
+  },1400);
+}
+function runVideoDetect(){
+  let i=0; const iv=setInterval(()=>{
+    const n=Math.floor(Math.random()*20)+2;const conf=(70+Math.random()*25).toFixed(1);
+    drawBoxes('detectionCanvas',n,conf,null);
+    updateStatus(n);addToHist(n);maybeLog(n,conf);
+    document.getElementById('stat-conf').textContent=conf+'%';
+    document.getElementById('res-conf').textContent=conf+'%';
+    document.getElementById('det-overlay').classList.add('hidden');
+    i++; if(i>15)clearInterval(iv);
+  },600);
+}
+
+// ── BOXES DRAW ──
+function drawBoxes(canvasId,n,conf,srcImg){
+  const c=document.getElementById(canvasId);
+  const ctx=c.getContext('2d');
+  c.width=c.offsetWidth||480; c.height=c.offsetHeight||260;
+  const s=getStatus(n);
+  const col=s==='danger'?'#ff3d5a':s==='warning'?'#f5a623':'#22d3a5';
+  if(srcImg&&srcImg.src&&srcImg.style.display!=='none'){ctx.drawImage(srcImg,0,0,c.width,c.height);}
+  else{ctx.fillStyle='#0a0a14';ctx.fillRect(0,0,c.width,c.height);
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(let x=0;x<c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}
+    for(let y=0;y<c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+  }
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.font='bold 10px DM Mono,monospace';
+  const cols=Math.min(n,6); const bw=(c.width-20)/cols; const bh=(c.height-20)/Math.max(Math.ceil(n/cols),1);
+  for(let i=0;i<n;i++){
+    const cx=i%cols,ry=Math.floor(i/cols);
+    const x=cx*bw+10,y=ry*bh+10,w=bw-6,h=bh-6;
+    ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle=col; ctx.fillRect(x,y-14,52,14);
+    ctx.fillStyle='#000'; ctx.fillText(`p ${(parseFloat(conf)-Math.random()*8).toFixed(0)}%`,x+3,y-3);
+  }
+  ctx.fillStyle=s==='danger'?'rgba(255,61,90,0.85)':s==='warning'?'rgba(245,166,35,0.85)':'rgba(34,211,165,0.85)';
+  ctx.fillRect(c.width-110,10,100,22);
+  ctx.fillStyle='#000'; ctx.font='bold 10px DM Mono,monospace'; ctx.fillText(s.toUpperCase()+' ZONE',c.width-106,25);
+  ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,c.height-22,c.width,22);
+  ctx.fillStyle='#fff'; ctx.font='11px DM Mono,monospace';
+  ctx.fillText(`${n} people · ${s.toUpperCase()} · conf ${conf}%`,10,c.height-7);
+}
+
+// ── WEBCAM ──
+async function startWebcam(){
+  try{
+    webcamStream=await navigator.mediaDevices.getUserMedia({video:true});
+    document.getElementById('webcam-vid').srcObject=webcamStream;
+    document.getElementById('wc-btn').textContent='🔴 Detecting...';
+    document.getElementById('wc-scan').style.display='block';
+    wcInterval=setInterval(()=>{
+      const n=Math.floor(Math.random()*12)+1;const conf=(75+Math.random()*20).toFixed(1);
+      drawBoxes('detectionCanvas',n,conf,null);document.getElementById('det-overlay').classList.add('hidden');
+      updateStatus(n);addToHist(n);maybeLog(n,conf);
+      document.getElementById('stat-conf').textContent=conf+'%';document.getElementById('res-conf').textContent=conf+'%';
+      document.getElementById('fps-disp').textContent=(22+Math.random()*8).toFixed(1);
+    },1000);
+  }catch(e){
+    document.getElementById('wc-btn').textContent='🔴 Simulating...';
+    wcInterval=setInterval(()=>{
+      const n=Math.floor(Math.random()*10)+2;const conf=(76+Math.random()*18).toFixed(1);
+      drawBoxes('detectionCanvas',n,conf,null);document.getElementById('det-overlay').classList.add('hidden');
+      updateStatus(n);addToHist(n);maybeLog(n,conf);
+    },1000);
+  }
+}
+function stopWebcam(){
+  if(webcamStream)webcamStream.getTracks().forEach(t=>t.stop());
+  clearInterval(wcInterval); document.getElementById('wc-btn').textContent='📹 Start Webcam';
+  document.getElementById('wc-scan').style.display='none';
+}
+
+// ── DEMO MODE ──
+function toggleDemo(){
+  const btn=document.getElementById('demo-btn');
+  if(!demoRunning){
+    demoRunning=true; btn.textContent='⏸ Pause Demo';
+    demoInterval=setInterval(()=>{
+      const n=Math.floor(Math.random()*20)+2;const conf=(72+Math.random()*24).toFixed(1);
+      drawBoxes('detectionCanvas',n,conf,null);document.getElementById('det-overlay').classList.add('hidden');
+      updateStatus(n);addToHist(n);maybeLog(n,conf);
+      document.getElementById('stat-conf').textContent=conf+'%';document.getElementById('res-conf').textContent=conf+'%';
+      document.getElementById('fps-disp').textContent=(14+Math.random()*6).toFixed(1);
+    },800);
+  }else{demoRunning=false;btn.textContent='▶ Start Demo';clearInterval(demoInterval);}
+}
+function setDemoCount(t){
+  if(!demoRunning)toggleDemo();
+}
+
+// ── CHART ──
+function addToHist(n){densityHistory.push(n);if(densityHistory.length>MAX_HIST)densityHistory.shift();renderChart();}
+function renderChart(){
+  const c=document.getElementById('densityChart');if(!c)return;
+  const ctx=c.getContext('2d');c.width=c.offsetWidth||400;c.height=110;
+  ctx.clearRect(0,0,c.width,c.height);
+  if(!densityHistory.length)return;
+  const mx=Math.max(...densityHistory,dangerT+2);const w=c.width;const h=c.height;const step=w/MAX_HIST;
+  ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(245,166,35,0.4)';ctx.beginPath();ctx.moveTo(0,h-(warnT/mx)*h);ctx.lineTo(w,h-(warnT/mx)*h);ctx.stroke();
+  ctx.strokeStyle='rgba(255,61,90,0.4)';ctx.beginPath();ctx.moveTo(0,h-(dangerT/mx)*h);ctx.lineTo(w,h-(dangerT/mx)*h);ctx.stroke();
+  ctx.setLineDash([]);
+  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'rgba(255,61,90,0.35)');grad.addColorStop(1,'rgba(255,61,90,0)');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,h);
+  densityHistory.forEach((v,i)=>{const x=i*step;const y=h-(v/mx)*h;if(i===0)ctx.lineTo(x,y);else ctx.lineTo(x,y);});
+  ctx.lineTo((densityHistory.length-1)*step,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,61,90,0.9)';ctx.lineWidth=2;ctx.beginPath();
+  densityHistory.forEach((v,i)=>{const x=i*step;const y=h-(v/mx)*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  densityHistory.forEach((v,i)=>{
+    const x=i*step;const y=h-(v/mx)*h;const s=getStatus(v);
+    ctx.fillStyle=s==='danger'?'#ff3d5a':s==='warning'?'#f5a623':'#22d3a5';
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+  });
+}
+window.addEventListener('resize',renderChart);
+
+// ── LOG ──
+function maybeLog(n,conf){
+  const s=getStatus(n);const now=new Date().toLocaleTimeString('en-IN',{hour12:false});
+  if(s!==lastLogStatus||(s==='danger'&&Math.random()<0.25)){
+    lastLogStatus=s;
+    if(s==='danger'){alertCount++;document.getElementById('stat-alerts').textContent=alertCount;document.getElementById('stat-alerts').style.color='var(--danger)';document.getElementById('sc-alerts').className='stat-card danger-c';document.getElementById('stat-alerts-sub').textContent='⚠️ Incidents flagged';}
+    const e={s,n,conf,time:now};logEntries.unshift(e);histEntries.unshift(e);
+    if(logEntries.length>20)logEntries.pop();renderLog();renderHistLog();
+  }
+}
+function addLog(s,n,conf){const e={s,n,conf,time:new Date().toLocaleTimeString('en-IN',{hour12:false})};logEntries.push(e);histEntries.push(e);renderLog();renderHistLog();}
+function renderLogTo(entries,elId){
+  const list=document.getElementById(elId);if(!list)return;
+  if(!entries.length){list.innerHTML=`<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No entries yet.</div>`;return;}
+  list.innerHTML=entries.map(e=>{
+    const cls=e.s==='danger'?'log-danger':e.s==='warning'?'log-warn':'log-safe';
+    const dc=e.s==='danger'?'ld':e.s==='warning'?'lw':'ls';
+    const ic=e.s==='danger'?'🚨':e.s==='warning'?'⚠️':'✅';
+    const msg=e.s==='danger'?`Overcrowding! ${e.n} people`:e.s==='warning'?`Warning: ${e.n} people`:`Safe: ${e.n} people`;
+    return`<div class="log-item ${cls}"><div class="log-dot ${dc}"></div><div class="log-content"><div class="log-msg">${ic} ${msg} — conf ${e.conf}%</div><div class="log-time">${e.time}</div></div></div>`;
+  }).join('');
+}
+function renderLog(){renderLogTo(logEntries,'log-list');}
+function renderHistLog(){renderLogTo(histEntries,'hist-list');}
+function clearLog(){logEntries=[];renderLog();}
+
+// ── CAMERAS ──
+function drawCamera(id,count){
+  const c=document.getElementById(id);if(!c)return;
+  c.width=c.offsetWidth||320;c.height=160;
+  const ctx=c.getContext('2d');const s=getStatus(count);
+  const col=s==='danger'?'#ff3d5a':s==='warning'?'#f5a623':'#22d3a5';
+  ctx.fillStyle='#050510';ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;
+  for(let x=0;x<c.width;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}
+  for(let y=0;y<c.height;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+  const cols=Math.min(count,5);const bw=(c.width-20)/cols;const bh=(c.height-20)/Math.max(Math.ceil(count/cols),1);
+  for(let i=0;i<count;i++){
+    const cx=i%cols,ry=Math.floor(i/cols);
+    const x=cx*bw+10,y=ry*bh+10;
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(x,y,bw-4,bh-4);
+    ctx.fillStyle=col+'22';ctx.fillRect(x,y,bw-4,bh-4);
+  }
+  ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(0,c.height-18,c.width,18);
+  ctx.fillStyle=col;ctx.font='10px DM Mono,monospace';ctx.fillText(`${count} detected · ${s.toUpperCase()}`,8,c.height-6);
+}
+const camCounts=[14,7,3,2];
+function renderAllCameras(){
+  ['feedCanvas1','feedCanvas2','feedCanvas3','feedCanvas4'].forEach((id,i)=>drawCamera(id,camCounts[i]));
+  setInterval(()=>{
+    camCounts[0]=Math.max(8,camCounts[0]+(Math.random()<0.5?1:-1));
+    camCounts[1]=Math.max(3,Math.min(12,camCounts[1]+(Math.random()<0.5?1:-1)));
+    camCounts[2]=Math.max(1,Math.min(8,camCounts[2]+(Math.random()<0.5?1:-1)));
+    camCounts[3]=Math.max(1,Math.min(6,camCounts[3]+(Math.random()<0.5?1:-1)));
+    ['feedCanvas1','feedCanvas2','feedCanvas3','feedCanvas4'].forEach((id,i)=>drawCamera(id,camCounts[i]));
+    ['f1-count','f2-count','f3-count','f4-count'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=camCounts[i];});
+    const ss=['f1-status','f2-status','f3-status','f4-status'];
+    ss.forEach((id,i)=>{
+      const el=document.getElementById(id);if(!el)return;
+      const st=getStatus(camCounts[i]);
+      el.className=`feed-status fs-${st==='warning'?'warn':st}`;
+      el.textContent=st.toUpperCase();
+    });
+  },1500);
+}
+
+// ── HEATMAP ──
+function renderHeatmap(){
+  const c=document.getElementById('heatmapCanvas');if(!c)return;
+  c.width=c.offsetWidth||700;c.height=240;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#080814';ctx.fillRect(0,0,c.width,c.height);
+  // Hot zones
+  const zones=[{x:0.15,y:0.4,r:0.18,intensity:0.9},{x:0.45,y:0.35,r:0.14,intensity:0.6},{x:0.75,y:0.55,r:0.1,intensity:0.3},{x:0.6,y:0.7,r:0.12,intensity:0.4}];
+  zones.forEach(z=>{
+    const gx=z.x*c.width,gy=z.y*c.height,gr=z.r*c.width;
+    const g=ctx.createRadialGradient(gx,gy,0,gx,gy,gr);
+    const a=z.intensity;
+    if(a>0.7){g.addColorStop(0,`rgba(255,61,90,${a})`);g.addColorStop(0.4,`rgba(245,166,35,${a*0.7})`);g.addColorStop(1,'rgba(0,0,0,0)');}
+    else if(a>0.4){g.addColorStop(0,`rgba(245,166,35,${a})`);g.addColorStop(0.5,`rgba(34,211,165,${a*0.5})`);g.addColorStop(1,'rgba(0,0,0,0)');}
+    else{g.addColorStop(0,`rgba(34,211,165,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');}
+    ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
+  });
+  // Labels
+  const labels=[{x:0.15,y:0.4,txt:'MAIN GATE',count:14,s:'danger'},{x:0.45,y:0.35,txt:'PLATFORM A',count:7,s:'warning'},{x:0.75,y:0.55,txt:'EXIT ZONE',count:3,s:'safe'},{x:0.6,y:0.7,txt:'CONCOURSE',count:2,s:'safe'}];
+  labels.forEach(l=>{
+    const lx=l.x*c.width,ly=l.y*c.height;
+    const col=l.s==='danger'?'#ff3d5a':l.s==='warning'?'#f5a623':'#22d3a5';
+    ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fillRect(lx-50,ly-10,100,20);
+    ctx.fillStyle=col;ctx.font='bold 10px DM Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(`${l.txt} · ${l.count}`,lx,ly+4);
+  });
+  ctx.textAlign='left';
+}
+
+// ── ANALYTICS ──
+function renderAnalytics(){
+  const c=document.getElementById('analyticsChart');if(!c)return;
+  c.width=c.offsetWidth||380;c.height=160;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='transparent';ctx.clearRect(0,0,c.width,c.height);
+  const data=[2,3,5,8,12,15,14,11,9,7,6,8,11,13,10,7,5,4,6,9,11,8,6,4];
+  const mx=Math.max(...data)+2;const w=c.width;const h=c.height;const step=w/data.length;
+  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'rgba(255,61,90,0.4)');grad.addColorStop(1,'rgba(255,61,90,0)');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,h);
+  data.forEach((v,i)=>{const x=i*step;const y=h-(v/mx)*h;if(i===0)ctx.lineTo(x,y);else ctx.lineTo(x,y);});
+  ctx.lineTo((data.length-1)*step,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,61,90,0.9)';ctx.lineWidth=2;ctx.beginPath();
+  data.forEach((v,i)=>{const x=i*step;const y=h-(v/mx)*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  ctx.fillStyle='rgba(245,166,35,0.5)';ctx.fillRect(0,h-(warnT/mx)*h,w,1);
+  ctx.fillStyle='rgba(255,61,90,0.5)';ctx.fillRect(0,h-(dangerT/mx)*h,w,1);
+
+  // Pie
+  const p=document.getElementById('pieChart');if(!p)return;
+  p.width=p.offsetWidth||380;p.height=160;
+  const pctx=p.getContext('2d');pctx.clearRect(0,0,p.width,p.height);
+  const cx=80,cy=75,r=60;
+  const slices=[{pct:0.55,col:'#22d3a5',label:'Safe'},{pct:0.3,col:'#f5a623',label:'Warning'},{pct:0.15,col:'#ff3d5a',label:'Danger'}];
+  let angle=-Math.PI/2;
+  slices.forEach(sl=>{
+    pctx.beginPath();pctx.moveTo(cx,cy);pctx.arc(cx,cy,r,angle,angle+Math.PI*2*sl.pct);pctx.closePath();
+    pctx.fillStyle=sl.col;pctx.fill();
+    pctx.strokeStyle='#0a0a14';pctx.lineWidth=2;pctx.stroke();
+    angle+=Math.PI*2*sl.pct;
+  });
+  // Legend
+  let lx=155,ly=40;
+  slices.forEach(sl=>{
+    pctx.fillStyle=sl.col;pctx.fillRect(lx,ly,12,12);
+    pctx.fillStyle='#f0f0f8';pctx.font='12px DM Sans,sans-serif';pctx.fillText(sl.label,lx+18,ly+10);
+    ly+=24;
+  });
+}
+
+// ── SIMULATION ──
+function initSim(n){
+  const c=document.getElementById('crowdCanvas');if(!c)return;
+  c.width=c.offsetWidth||460;c.height=240;
+  simParticles=[];
+  for(let i=0;i<n;i++)simParticles.push({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1.5,r:6+Math.random()*4});
+}
+function drawSim(){
+  const c=document.getElementById('crowdCanvas');if(!c)return;
+  const ctx=c.getContext('2d');const n=simParticles.length;const s=getStatus(n);
+  const col=s==='danger'?'#ff3d5a':s==='warning'?'#f5a623':'#22d3a5';
+  ctx.fillStyle='#09090f';ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;
+  for(let x=0;x<c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}
+  for(let y=0;y<c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+  simParticles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>c.width)p.vx*=-1;if(p.y<0||p.y>c.height)p.vy*=-1;
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2);
+    g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;ctx.stroke();
+  });
+  ctx.strokeStyle=col+'33';ctx.lineWidth=1;
+  for(let i=0;i<simParticles.length;i++)for(let j=i+1;j<simParticles.length;j++){
+    const dx=simParticles[i].x-simParticles[j].x,dy=simParticles[i].y-simParticles[j].y;
+    if(Math.sqrt(dx*dx+dy*dy)<80){ctx.beginPath();ctx.moveTo(simParticles[i].x,simParticles[i].y);ctx.lineTo(simParticles[j].x,simParticles[j].y);ctx.stroke();}
+  }
+  ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(8,8,160,26);
+  ctx.fillStyle=col;ctx.font='bold 12px DM Mono,monospace';ctx.fillText(`👥 ${n} · ${s.toUpperCase()}`,14,26);
+}
+function toggleSim(){
+  const btn=document.getElementById('sim-btn');
+  if(!simRunning){
+    simRunning=true;btn.textContent='⏸ Pause';
+    if(!simParticles.length)initSim(8);
+    simInterval=setInterval(()=>{
+      if(Math.random()<0.12){
+        if(Math.random()<0.5&&simParticles.length<30){const c=document.getElementById('crowdCanvas');simParticles.push({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1.5,r:6+Math.random()*4});}
+        else if(simParticles.length>1)simParticles.pop();
+      }
+      drawSim();
+      const n=simParticles.length;const conf=(78+Math.random()*18).toFixed(1);
+      updateStatus(n);addToHist(n);maybeLog(n,conf);
+      drawBoxes('simDetCanvas',n,conf,null);
+      document.getElementById('sim-det-overlay')&&document.getElementById('sim-overlay').classList.add('hidden');
+      document.getElementById('sim-count').textContent=n;
+      const s=getStatus(n);const col=s==='danger'?'var(--danger)':s==='warning'?'var(--warn)':'var(--safe)';
+      document.getElementById('sim-status').textContent=s.toUpperCase();document.getElementById('sim-status').style.color=col;
+      document.getElementById('sim-fps').textContent=(14+Math.random()*6).toFixed(1);
+      document.getElementById('stat-conf').textContent=conf+'%';
+      document.getElementById('fps-disp').textContent=(14+Math.random()*6).toFixed(1);
+      document.getElementById('sim-overlay').classList.add('hidden');
+    },500);
+  }else{simRunning=false;btn.textContent='▶ Start';clearInterval(simInterval);}
+}
+function randomizeSim(){initSim(Math.floor(Math.random()*20)+2);if(!simRunning)drawSim();}
+function spikeSim(){initSim(dangerT+Math.floor(Math.random()*8)+2);if(!simRunning)drawSim();}
+
+// ── SETTINGS ──
+function saveSettings(){
+  warnT=parseInt(document.getElementById('cfg-warn').value)||5;
+  dangerT=parseInt(document.getElementById('cfg-danger').value)||10;
+  document.getElementById('warn-val').textContent=warnT;
+  document.getElementById('danger-val').textContent=dangerT;
+  document.getElementById('warn-slider').value=warnT;
+  document.getElementById('danger-slider').value=dangerT;
+  showToast('Settings saved! ⚙️','tsuccess');
+}
+
+// ── TOAST ──
+function showToast(msg,type){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');t.className=`toast ${type}`;
+  const ic=type==='tsuccess'?'✅':type==='terror'?'❌':'⚠️';
+  t.innerHTML=`<span>${ic}</span> ${msg}`;c.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+// ── STRENGTH ──
+function updateStrength(val){
+  let score=0;if(val.length>=6)score++;if(val.length>=10)score++;if(/[A-Z]/.test(val)&&/[0-9]/.test(val))score++;if(/[^A-Za-z0-9]/.test(val))score++;
+  const cols=['#ff3d5a','#f5a623','#22d3a5','#22d3a5'];
+  ['s1','s2','s3','s4'].forEach((id,i)=>{document.getElementById(id).style.background=i<score?cols[score-1]:'var(--border)';});
+}
+
+// ── AUTO LOGIN ──
+const saved=localStorage.getItem('cg_current');
+if(saved){try{showDashboard(JSON.parse(saved));}catch(e){}}
+</script>
+</body>
+</html>
